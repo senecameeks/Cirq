@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import sys
 import unittest.mock as mock
 from dataclasses import dataclass
 
@@ -918,3 +919,132 @@ def test_to_proto_invalid_gate_durations():
     device = cirq_google.GridDevice(metadata)
     with pytest.raises(ValueError, match="Multiple gate families"):
         device.to_proto()
+
+
+@pytest.fixture
+def stimcirq():
+    """The stimcirq module, skipping the test if it lacks `stimcirq.AnnotationGate`."""
+    module = pytest.importorskip('stimcirq')
+    if not hasattr(module, 'AnnotationGate'):
+        pytest.skip('stimcirq.AnnotationGate is not available')  # pragma: no cover
+    return module
+
+
+def _create_device_spec_for_stimcirq_annotations(
+    *, stimcirq_annotation: bool
+) -> v2.device_pb2.DeviceSpecification:
+    q0, q1 = cirq.GridQubit(5, 5), cirq.GridQubit(5, 6)
+    spec = v2.device_pb2.DeviceSpecification()
+    spec.valid_qubits.extend(v2.qubit_to_proto_id(q) for q in (q0, q1))
+    target = spec.valid_targets.add()
+    target.name = '2_qubit_targets'
+    target.target_ordering = v2.device_pb2.TargetSet.SYMMETRIC
+    target.targets.add().ids.extend(v2.qubit_to_proto_id(q) for q in (q0, q1))
+    spec.valid_gates.add().internal_gate.SetInParent()
+    spec.valid_gates.add().meas.SetInParent()
+    spec.valid_gates.add().phased_xz.SetInParent()
+    if stimcirq_annotation:
+        spec.valid_gates.add().stimcirq_annotation.SetInParent()
+    return spec
+
+
+def _stimcirq_annotations(stimcirq) -> list[cirq.Operation]:
+    return [
+        stimcirq.CumulativeObservableAnnotation(parity_keys=['m'], observable_index=0),
+        stimcirq.DetAnnotation(parity_keys=['m']),
+        stimcirq.DetAnnotation(relative_keys=[-1], coordinate_metadata=(1, 2, 3)),
+        stimcirq.ShiftCoordsAnnotation([0, 0, 1]),
+    ]
+
+
+def test_stimcirq_annotations_validate(stimcirq):
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    device = cirq_google.GridDevice.from_proto(spec)
+    assert cirq.GateFamily(stimcirq.AnnotationGate) in device.metadata.gateset.gates
+    q = cirq.GridQubit(5, 5)
+    annotations = _stimcirq_annotations(stimcirq)
+    for op in annotations:
+        assert op in device.metadata.gateset
+        device.validate_operation(op)
+    device.validate_circuit(
+        cirq.Circuit(
+            cirq.Moment(cirq.PhasedXZGate(x_exponent=1, z_exponent=0, axis_phase_exponent=0).on(q)),
+            cirq.Moment(cirq.measure(q, key='m')),
+            cirq.Moment(annotations),
+        )
+    )
+
+
+def test_stimcirq_annotations_invalid_unless_in_spec(stimcirq):
+    # Accepting internal gates is not enough.
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=False)
+    device = cirq_google.GridDevice.from_proto(spec)
+    for op in _stimcirq_annotations(stimcirq):
+        with pytest.raises(ValueError, match='gate which is not supported'):
+            device.validate_operation(op)
+
+
+def test_stimcirq_annotations_new_annotation_gate(stimcirq):
+    # Annotation gates added to stimcirq later are accepted without further changes.
+    class NewAnnotationGate(stimcirq.AnnotationGate):
+        pass
+
+    class NewAnnotation(stimcirq.DetAnnotation):
+        @property
+        def gate(self):
+            return NewAnnotationGate(self)
+
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    device = cirq_google.GridDevice.from_proto(spec)
+    device.validate_operation(NewAnnotation(parity_keys=['m']))
+
+
+def test_stimcirq_annotations_other_stimcirq_gates_invalid(stimcirq):
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    device = cirq_google.GridDevice.from_proto(spec)
+    op = stimcirq.CZSwapGate().on(cirq.GridQubit(5, 5), cirq.GridQubit(5, 6))
+    with pytest.raises(ValueError, match='gate which is not supported'):
+        device.validate_operation(op)
+
+
+def test_stimcirq_annotations_proto_round_trip(stimcirq):
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    spec.valid_gates[-1].gate_duration_picos = 5
+    device = cirq_google.GridDevice.from_proto(spec)
+    family = cirq.GateFamily(stimcirq.AnnotationGate)
+    assert device.metadata.gate_durations[family] == cirq.Duration(picos=5)
+    assert device.to_proto() == spec
+    assert cirq_google.GridDevice.from_proto(device.to_proto()) == device
+
+
+def test_stimcirq_annotations_from_device_information(stimcirq):
+    q0, q1 = cirq.GridQubit(5, 5), cirq.GridQubit(5, 6)
+    device = cirq_google.GridDevice._from_device_information(
+        qubit_pairs=[(q0, q1)],
+        gateset=cirq.Gateset(
+            cirq_google.InternalGate,
+            cirq.MeasurementGate,
+            cirq.PhasedXZGate,
+            stimcirq.AnnotationGate,
+        ),
+    )
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    assert device.to_proto() == spec
+    assert device.metadata.gateset == cirq_google.GridDevice.from_proto(spec).metadata.gateset
+
+
+@pytest.mark.parametrize('stimcirq_installed', [False, True])
+def test_stimcirq_annotations_unavailable(monkeypatch, stimcirq_installed):
+    if stimcirq_installed:
+        # A stimcirq version from before `stimcirq.AnnotationGate`.
+        monkeypatch.delattr(pytest.importorskip('stimcirq'), 'AnnotationGate', raising=False)
+    else:
+        # Importing a module mapped to None raises ImportError.
+        monkeypatch.setitem(sys.modules, 'stimcirq', None)
+
+    spec = _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=True)
+    with pytest.warns(UserWarning, match='missing or out-of-date stimcirq'):
+        device = cirq_google.GridDevice.from_proto(spec)
+    assert device == cirq_google.GridDevice.from_proto(
+        _create_device_spec_for_stimcirq_annotations(stimcirq_annotation=False)
+    )

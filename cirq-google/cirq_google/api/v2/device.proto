@@ -67,6 +67,7 @@ message GateSpecification {
     AnalogDetuneQubit analog_detune_qubit = 16;
     AnalogDetuneCouplerOnly analog_detune_coupler_only = 17;
     WaitGateWithUnit wait_gate_with_unit = 18;
+    StimcirqAnnotation stimcirq_annotation = 20;
   }
 
   // Gate types available to Google devices.
@@ -95,6 +96,9 @@ message GateSpecification {
   message AnalogDetuneQubit {}
   message AnalogDetuneCouplerOnly {}
   message WaitGateWithUnit {}
+  // Annotations from the stimcirq package, such as detector declarations.
+  // They carry metadata about the circuit and have no effect on the device.
+  message StimcirqAnnotation {}
 }
 
 message GateSet {

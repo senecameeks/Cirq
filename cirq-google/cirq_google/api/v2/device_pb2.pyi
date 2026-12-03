@@ -371,6 +371,23 @@ class GateSpecification(_message.Message):
         def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
         def WhichOneof(self, oneof_group: _Never) -> None: ...
 
+    @_typing.final
+    class StimcirqAnnotation(_message.Message):
+        """Annotations from the stimcirq package, such as detector declarations.
+        They carry metadata about the circuit and have no effect on the device.
+        """
+
+        DESCRIPTOR: _descriptor.Descriptor
+
+        def __init__(
+            self,
+        ) -> None: ...
+        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+        _ClearFieldArgType: _TypeAlias = _Never  # noqa: Y015
+        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+        def WhichOneof(self, oneof_group: _Never) -> None: ...
+
     GATE_DURATION_PICOS_FIELD_NUMBER: _builtins.int
     SYC_FIELD_NUMBER: _builtins.int
     SQRT_ISWAP_FIELD_NUMBER: _builtins.int
@@ -390,6 +407,7 @@ class GateSpecification(_message.Message):
     ANALOG_DETUNE_QUBIT_FIELD_NUMBER: _builtins.int
     ANALOG_DETUNE_COUPLER_ONLY_FIELD_NUMBER: _builtins.int
     WAIT_GATE_WITH_UNIT_FIELD_NUMBER: _builtins.int
+    STIMCIRQ_ANNOTATION_FIELD_NUMBER: _builtins.int
     gate_duration_picos: _builtins.int
     """This defines the approximate duration to run the gate on the device,
     specified as an integer number of picoseconds.
@@ -430,6 +448,8 @@ class GateSpecification(_message.Message):
     def analog_detune_coupler_only(self) -> Global___GateSpecification.AnalogDetuneCouplerOnly: ...
     @_builtins.property
     def wait_gate_with_unit(self) -> Global___GateSpecification.WaitGateWithUnit: ...
+    @_builtins.property
+    def stimcirq_annotation(self) -> Global___GateSpecification.StimcirqAnnotation: ...
     def __init__(
         self,
         *,
@@ -452,12 +472,13 @@ class GateSpecification(_message.Message):
         analog_detune_qubit: Global___GateSpecification.AnalogDetuneQubit | None = ...,
         analog_detune_coupler_only: Global___GateSpecification.AnalogDetuneCouplerOnly | None = ...,
         wait_gate_with_unit: Global___GateSpecification.WaitGateWithUnit | None = ...,
+        stimcirq_annotation: Global___GateSpecification.StimcirqAnnotation | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["analog_detune_coupler_only", b"analog_detune_coupler_only", "analog_detune_qubit", b"analog_detune_qubit", "coupler_pulse", b"coupler_pulse", "cz", b"cz", "cz_pow_gate", b"cz_pow_gate", "fsim_via_model", b"fsim_via_model", "gate", b"gate", "internal_gate", b"internal_gate", "meas", b"meas", "phased_xz", b"phased_xz", "physical_zpow", b"physical_zpow", "reset", b"reset", "sqrt_iswap", b"sqrt_iswap", "sqrt_iswap_inv", b"sqrt_iswap_inv", "syc", b"syc", "two_pulse_fsim", b"two_pulse_fsim", "virtual_zpow", b"virtual_zpow", "wait", b"wait", "wait_gate_with_unit", b"wait_gate_with_unit"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["analog_detune_coupler_only", b"analog_detune_coupler_only", "analog_detune_qubit", b"analog_detune_qubit", "coupler_pulse", b"coupler_pulse", "cz", b"cz", "cz_pow_gate", b"cz_pow_gate", "fsim_via_model", b"fsim_via_model", "gate", b"gate", "internal_gate", b"internal_gate", "meas", b"meas", "phased_xz", b"phased_xz", "physical_zpow", b"physical_zpow", "reset", b"reset", "sqrt_iswap", b"sqrt_iswap", "sqrt_iswap_inv", b"sqrt_iswap_inv", "stimcirq_annotation", b"stimcirq_annotation", "syc", b"syc", "two_pulse_fsim", b"two_pulse_fsim", "virtual_zpow", b"virtual_zpow", "wait", b"wait", "wait_gate_with_unit", b"wait_gate_with_unit"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["analog_detune_coupler_only", b"analog_detune_coupler_only", "analog_detune_qubit", b"analog_detune_qubit", "coupler_pulse", b"coupler_pulse", "cz", b"cz", "cz_pow_gate", b"cz_pow_gate", "fsim_via_model", b"fsim_via_model", "gate", b"gate", "gate_duration_picos", b"gate_duration_picos", "internal_gate", b"internal_gate", "meas", b"meas", "phased_xz", b"phased_xz", "physical_zpow", b"physical_zpow", "reset", b"reset", "sqrt_iswap", b"sqrt_iswap", "sqrt_iswap_inv", b"sqrt_iswap_inv", "syc", b"syc", "two_pulse_fsim", b"two_pulse_fsim", "virtual_zpow", b"virtual_zpow", "wait", b"wait", "wait_gate_with_unit", b"wait_gate_with_unit"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["analog_detune_coupler_only", b"analog_detune_coupler_only", "analog_detune_qubit", b"analog_detune_qubit", "coupler_pulse", b"coupler_pulse", "cz", b"cz", "cz_pow_gate", b"cz_pow_gate", "fsim_via_model", b"fsim_via_model", "gate", b"gate", "gate_duration_picos", b"gate_duration_picos", "internal_gate", b"internal_gate", "meas", b"meas", "phased_xz", b"phased_xz", "physical_zpow", b"physical_zpow", "reset", b"reset", "sqrt_iswap", b"sqrt_iswap", "sqrt_iswap_inv", b"sqrt_iswap_inv", "stimcirq_annotation", b"stimcirq_annotation", "syc", b"syc", "two_pulse_fsim", b"two_pulse_fsim", "virtual_zpow", b"virtual_zpow", "wait", b"wait", "wait_gate_with_unit", b"wait_gate_with_unit"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    _WhichOneofReturnType_gate: _TypeAlias = _typing.Literal["syc", "sqrt_iswap", "sqrt_iswap_inv", "cz", "phased_xz", "virtual_zpow", "physical_zpow", "coupler_pulse", "meas", "wait", "fsim_via_model", "two_pulse_fsim", "cz_pow_gate", "internal_gate", "reset", "analog_detune_qubit", "analog_detune_coupler_only", "wait_gate_with_unit"]  # noqa: Y015
+    _WhichOneofReturnType_gate: _TypeAlias = _typing.Literal["syc", "sqrt_iswap", "sqrt_iswap_inv", "cz", "phased_xz", "virtual_zpow", "physical_zpow", "coupler_pulse", "meas", "wait", "fsim_via_model", "two_pulse_fsim", "cz_pow_gate", "internal_gate", "reset", "analog_detune_qubit", "analog_detune_coupler_only", "wait_gate_with_unit", "stimcirq_annotation"]  # noqa: Y015
     _WhichOneofArgType_gate: _TypeAlias = _typing.Literal["gate", b"gate"]  # noqa: Y015
     def WhichOneof(self, oneof_group: _WhichOneofArgType_gate) -> _WhichOneofReturnType_gate | None: ...
 

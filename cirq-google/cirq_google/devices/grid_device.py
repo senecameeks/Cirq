@@ -191,6 +191,36 @@ _GATES: list[_GateRepresentations] = [
     ),
 ]
 
+_STIMCIRQ_ANNOTATION_GATE_SPEC_NAME = 'stimcirq_annotation'
+
+
+def _stimcirq_annotation_gate_family() -> cirq.GateFamily | None:
+    """Returns the gate family of all stimcirq annotations, or None if it is unavailable.
+
+    Every stimcirq annotation, e.g. `stimcirq.DetAnnotation`, has a gate which is an instance of
+    `stimcirq.AnnotationGate`. stimcirq is an optional dependency, and the installed version may
+    predate that class.
+    """
+    try:
+        from stimcirq import AnnotationGate
+    except ImportError:
+        return None
+    return cirq.GateFamily(AnnotationGate)
+
+
+def _gate_representations() -> list[_GateRepresentations]:
+    """Returns `_GATES`, plus the gates of the optional dependencies which are installed."""
+    stimcirq_annotation_gate_family = _stimcirq_annotation_gate_family()
+    if stimcirq_annotation_gate_family is None:
+        return _GATES
+    return [
+        *_GATES,
+        _GateRepresentations(
+            gate_spec_name=_STIMCIRQ_ANNOTATION_GATE_SPEC_NAME,
+            supported_gates=[stimcirq_annotation_gate_family],
+        ),
+    ]
+
 
 def _qubit_attribute_value_from_proto(
     val_proto: v2.device_pb2.QubitAttributeValue,
@@ -278,10 +308,11 @@ def _serialize_gateset_and_gate_durations(
     """Serializes the given gateset and gate durations to DeviceSpecification."""
 
     gate_specs: dict[str, v2.device_pb2.GateSpecification] = {}
+    gate_reps = _gate_representations()
     for gate_family in gateset.gates:
         gate_spec = v2.device_pb2.GateSpecification()
         gate_rep = next(
-            (gr for gr in _GATES for gf in gr.supported_gates if gf == gate_family), None
+            (gr for gr in gate_reps for gf in gr.supported_gates if gf == gate_family), None
         )
         if gate_rep is None:
             raise ValueError(f'Unrecognized gate: {repr(gate_family)}.')
@@ -323,10 +354,19 @@ def _deserialize_gateset_and_gate_durations(
     gates_list: list[GateOrFamily] = []
     gate_durations: dict[cirq.GateFamily, cirq.Duration] = {}
 
+    gate_reps = _gate_representations()
     for gate_spec in proto.valid_gates:
         gate_name = gate_spec.WhichOneof('gate')
 
-        gate_rep = next((gr for gr in _GATES if gr.gate_spec_name == gate_name), None)
+        gate_rep = next((gr for gr in gate_reps if gr.gate_spec_name == gate_name), None)
+        if gate_rep is None and gate_name == _STIMCIRQ_ANNOTATION_GATE_SPEC_NAME:
+            warnings.warn(
+                "The DeviceSpecification accepts stimcirq annotations, which will be ignored "
+                "because `stimcirq.AnnotationGate` is not available. This may be due to a "
+                "missing or out-of-date stimcirq installation.",
+                UserWarning,
+            )
+            continue
         if gate_rep is None:  # pragma: no cover
             warnings.warn(
                 f"The DeviceSpecification contains the gate '{gate_name}' which is not recognized"
